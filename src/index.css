@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  background-color: #f3f5fd;
+}
+
+.dark body {
+  background-color: #0b1120;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft modern card elevation matching the requested FlashLearn aesthetic */
+.fl-card {
+  box-shadow: 0 6px 24px -10px rgba(79, 70, 229, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .fl-card {
+  box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.5);
+}
+
+.fl-btn-gradient {
+  background-image: linear-gradient(100deg, #4f6ef7 0%, #6d4aff 55%, #8b5cf6 100%);
+  box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.55);
+}
+
+.fl-btn-gradient:hover {
+  background-image: linear-gradient(100deg, #4361ee 0%, #5e3bee 55%, #7c3aed 100%);
+}
+
+.fl-hero-gradient {
+  background-image: linear-gradient(112deg, #3255f2 0%, #4b61f7 45%, #5c8df8 100%);
+  box-shadow: 0 14px 32px -12px rgba(59, 91, 245, 0.5);
+}
+
+/* 3D Flashcard flip helpers using compositor-only transform */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.flashcard-inner {
+  transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-style: preserve-3d;
+}
+
+.flashcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+/* Subtle view transition */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-view-in {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Accessible focus rings */
+:focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard-inner,
+  .animate-view-in {
+    transition: none !important;
+    animation: none !important;
+  }
+}

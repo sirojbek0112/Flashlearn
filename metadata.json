@@ -1,0 +1,6 @@
+{
+  "name": "FlashLearn",
+  "description": "O‘zbek foydalanuvchilari uchun aqlli ingliz tili o‘rganish platformasi: flashcardlar, testlar, Gemini AI repetitor, grammatika tahlili va shaxsiy statistika.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

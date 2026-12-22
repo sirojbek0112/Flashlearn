@@ -1,0 +1,319 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateId(id) {
+      return id is string && id.size() == 10 && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidLevel(level) {
+      return level in ['Beginner', 'Elementary', 'Intermediate', 'Upper-Intermediate', 'Advanced'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'email',
+        'level',
+        'dailyGoal',
+        'reminderTime',
+        'reminderEnabled',
+        'streak',
+        'longestStreak',
+        'lastStudyDate',
+        'totalXP',
+        'placementCompleted',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'email',
+        'level',
+        'dailyGoal',
+        'reminderTime',
+        'reminderEnabled',
+        'streak',
+        'longestStreak',
+        'lastStudyDate',
+        'totalXP',
+        'placementCompleted',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid == userId
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.email is string && data.email.size() <= 160
+      && isValidLevel(data.level)
+      && data.dailyGoal is int && data.dailyGoal >= 5 && data.dailyGoal <= 100
+      && data.reminderTime is string && data.reminderTime.size() == 5 && data.reminderTime.matches('^[0-2][0-9]:[0-5][0-9]$')
+      && data.reminderEnabled is bool
+      && data.streak is int && data.streak >= 0 && data.streak <= 10000
+      && data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000
+      && data.lastStudyDate is string && data.lastStudyDate.size() <= 16
+      && data.totalXP is int && data.totalXP >= 0 && data.totalXP <= 10000000
+      && data.placementCompleted is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWordProgress(data, wordId) {
+      return data.keys().hasAll([
+        'wordId',
+        'status',
+        'favorite',
+        'mistakes',
+        'correctCount',
+        'lastReviewed',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'wordId',
+        'status',
+        'favorite',
+        'mistakes',
+        'correctCount',
+        'lastReviewed',
+        'updatedAt'
+      ])
+      && data.wordId == wordId
+      && data.status in ['new', 'learning', 'learned']
+      && data.favorite is bool
+      && data.mistakes is int && data.mistakes >= 0 && data.mistakes <= 100000
+      && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100000
+      && data.lastReviewed is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomCard(data, cardId) {
+      return data.keys().hasAll([
+        'id',
+        'english',
+        'uzbek',
+        'transcription',
+        'partOfSpeech',
+        'level',
+        'topic',
+        'exampleEn',
+        'exampleUz',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'english',
+        'uzbek',
+        'transcription',
+        'partOfSpeech',
+        'level',
+        'topic',
+        'exampleEn',
+        'exampleUz',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.id == cardId
+      && data.english is string && data.english.size() >= 1 && data.english.size() <= 100
+      && data.uzbek is string && data.uzbek.size() >= 1 && data.uzbek.size() <= 160
+      && data.transcription is string && data.transcription.size() <= 80
+      && data.partOfSpeech is string && data.partOfSpeech.size() <= 40
+      && isValidLevel(data.level)
+      && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 60
+      && data.exampleEn is string && data.exampleEn.size() <= 320
+      && data.exampleUz is string && data.exampleUz.size() <= 320
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyLog(data, dateId) {
+      return data.keys().hasAll([
+        'date',
+        'wordsStudied',
+        'quizCorrect',
+        'quizTotal',
+        'xpEarned',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'date',
+        'wordsStudied',
+        'quizCorrect',
+        'quizTotal',
+        'xpEarned',
+        'updatedAt'
+      ])
+      && data.date == dateId
+      && isValidDateId(data.date)
+      && data.wordsStudied is int && data.wordsStudied >= 0 && data.wordsStudied <= 5000
+      && data.quizCorrect is int && data.quizCorrect >= 0 && data.quizCorrect <= 5000
+      && data.quizTotal is int && data.quizTotal >= 0 && data.quizTotal <= 5000
+      && data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 500000
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizResult(data, resultId) {
+      return data.keys().hasAll([
+        'id',
+        'quizType',
+        'level',
+        'score',
+        'total',
+        'accuracy',
+        'wrongWords',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'quizType',
+        'level',
+        'score',
+        'total',
+        'accuracy',
+        'wrongWords',
+        'createdAt'
+      ])
+      && data.id == resultId
+      && data.quizType in ['vocabulary', 'mistakes', 'ai_exercise', 'placement']
+      && isValidLevel(data.level)
+      && data.score is int && data.score >= 0 && data.score <= 200
+      && data.total is int && data.total >= 1 && data.total <= 200
+      && data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100
+      && data.wrongWords is list
+      && data.wrongWords.size() <= 20
+      && (data.wrongWords.size() == 0 || data.wrongWords[0] is string)
+      && data.createdAt is timestamp;
+    }
+
+    // Owner-only private learner profile (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'level', 'dailyGoal', 'reminderTime', 'reminderEnabled', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'streak', 'longestStreak', 'lastStudyDate', 'totalXP', 'placementCompleted', 'level', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'email', 'level', 'dailyGoal', 'reminderTime', 'reminderEnabled',
+            'streak', 'longestStreak', 'lastStudyDate', 'totalXP', 'placementCompleted', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      match /wordProgress/{wordId} {
+        allow get: if isValidId(wordId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(wordId)
+          && isVerifiedOwner(userId)
+          && isValidWordProgress(incoming(), wordId)
+          && incoming().lastReviewed == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(wordId)
+          && isVerifiedOwner(userId)
+          && isValidWordProgress(incoming(), wordId)
+          && incoming().wordId == existing().wordId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'favorite', 'mistakes', 'correctCount', 'lastReviewed', 'updatedAt'
+          ]);
+        allow delete: if isValidId(wordId) && isVerifiedOwner(userId);
+      }
+
+      match /customCards/{cardId} {
+        allow get: if isValidId(cardId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(cardId)
+          && isVerifiedOwner(userId)
+          && isValidCustomCard(incoming(), cardId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(cardId)
+          && isVerifiedOwner(userId)
+          && isValidCustomCard(incoming(), cardId)
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'english', 'uzbek', 'transcription', 'partOfSpeech', 'level', 'topic', 'exampleEn', 'exampleUz', 'updatedAt'
+          ]);
+        allow delete: if isValidId(cardId) && isVerifiedOwner(userId);
+      }
+
+      match /studyLogs/{dateId} {
+        allow get: if isValidDateId(dateId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidDateId(dateId)
+          && isVerifiedOwner(userId)
+          && isValidStudyLog(incoming(), dateId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidDateId(dateId)
+          && isVerifiedOwner(userId)
+          && isValidStudyLog(incoming(), dateId)
+          && incoming().date == existing().date
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'wordsStudied', 'quizCorrect', 'quizTotal', 'xpEarned', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /quizResults/{resultId} {
+        allow get: if isValidId(resultId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(resultId)
+          && isVerifiedOwner(userId)
+          && isValidQuizResult(incoming(), resultId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(resultId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

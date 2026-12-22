@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private learner profile, preferences, daily goal, streak, and XP stats.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "level": {
+          "type": "string",
+          "enum": ["Beginner", "Elementary", "Intermediate", "Upper-Intermediate", "Advanced"]
+        },
+        "dailyGoal": { "type": "integer" },
+        "reminderTime": { "type": "string", "maxLength": 8, "pattern": "^[0-2][0-9]:[0-5][0-9]$" },
+        "reminderEnabled": { "type": "boolean" },
+        "streak": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "lastStudyDate": { "type": "string", "maxLength": 16 },
+        "totalXP": { "type": "integer" },
+        "placementCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "level",
+        "dailyGoal",
+        "reminderTime",
+        "reminderEnabled",
+        "streak",
+        "longestStreak",
+        "lastStudyDate",
+        "totalXP",
+        "placementCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WordProgress": {
+      "title": "WordProgress",
+      "description": "Per-word mastery status, favorite flag, and mistake tracking for a learner.",
+      "type": "object",
+      "properties": {
+        "wordId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["new", "learning", "learned"] },
+        "favorite": { "type": "boolean" },
+        "mistakes": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "lastReviewed": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["wordId", "status", "favorite", "mistakes", "correctCount", "lastReviewed", "updatedAt"]
+    },
+    "CustomCard": {
+      "title": "CustomCard",
+      "description": "User-created custom English-Uzbek flashcard.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "english": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "uzbek": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "transcription": { "type": "string", "maxLength": 80 },
+        "partOfSpeech": { "type": "string", "maxLength": 40 },
+        "level": {
+          "type": "string",
+          "enum": ["Beginner", "Elementary", "Intermediate", "Upper-Intermediate", "Advanced"]
+        },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "exampleEn": { "type": "string", "maxLength": 320 },
+        "exampleUz": { "type": "string", "maxLength": 320 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "english",
+        "uzbek",
+        "transcription",
+        "partOfSpeech",
+        "level",
+        "topic",
+        "exampleEn",
+        "exampleUz",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyLog": {
+      "title": "StudyLog",
+      "description": "Daily study activity aggregate for charts and streak history.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "wordsStudied": { "type": "integer" },
+        "quizCorrect": { "type": "integer" },
+        "quizTotal": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "wordsStudied", "quizCorrect", "quizTotal", "xpEarned", "updatedAt"]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "Completed quiz or placement test record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "quizType": { "type": "string", "enum": ["vocabulary", "mistakes", "ai_exercise", "placement"] },
+        "level": {
+          "type": "string",
+          "enum": ["Beginner", "Elementary", "Intermediate", "Upper-Intermediate", "Advanced"]
+        },
+        "score": { "type": "integer" },
+        "total": { "type": "integer" },
+        "accuracy": { "type": "integer" },
+        "wrongWords": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "quizType", "level", "score", "total", "accuracy", "wrongWords", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only learner profile, preferences, daily goals, and streak counters."
+    },
+    "/users/{userId}/wordProgress/{wordId}": {
+      "schema": { "$ref": "#/entities/WordProgress" },
+      "description": "Owner-only mastery progress and favorite flags keyed by wordId."
+    },
+    "/users/{userId}/customCards/{cardId}": {
+      "schema": { "$ref": "#/entities/CustomCard" },
+      "description": "Owner-only custom English-Uzbek flashcards created by the user."
+    },
+    "/users/{userId}/studyLogs/{dateId}": {
+      "schema": { "$ref": "#/entities/StudyLog" },
+      "description": "Owner-only daily study activity logs keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/quizResults/{resultId}": {
+      "schema": { "$ref": "#/entities/QuizResult" },
+      "description": "Owner-only quiz and placement test attempt history."
+    }
+  }
+}
